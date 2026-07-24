@@ -1,0 +1,14 @@
+# Quarto / LaTeX build artifacts
+/.quarto/
+*.pdf
+*.tex
+!arxiv_template.tex
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*_files/
+# Pipeline-copied figures (rebuilt by the Snakemake `manuscript` rule)
+/figures/*
+!/figures/.gitkeep

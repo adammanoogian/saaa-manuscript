@@ -1,0 +1,45 @@
+# _quarto.yml — Quarto project configuration
+# Place this in the root of your manuscript project
+
+# ── Global execution settings ──────────────────────────────────────────────────
+execute:
+  echo: false       # never show code in output (override per-cell with echo: true)
+  warning: false
+  message: false
+  cache: false      # IMPORTANT: set to false when using inline Python expressions
+                    # (`{python} val` in prose). Quarto's cache is incompatible
+                    # with inline expressions and will produce stale output.
+                    # Re-enable only if all your Python is in fenced code blocks.
+
+# ── Reproducible kernel pin ─────────────────────────────────────────────────────
+jupyter: python3
+
+# ── Bibliography ───────────────────────────────────────────────────────────────
+bibliography: references.bib
+# csl: apa.csl     # natbib handles citation style in PDF; uncomment for HTML/Word
+
+# ── Format: PDF (primary output) ──────────────────────────────────────────────
+format:
+  pdf:
+    template: arxiv_template.tex
+    pdf-engine: pdflatex   # explicit; avoids lualatex/xelatex compat issues
+    keep-tex: true         # also emit .tex — needed for Overleaf roundtrip
+    cite-method: natbib    # must match \usepackage{natbib} in arxiv_template.tex
+    number-sections: true
+    colorlinks: true
+    fig-pos: 'H'           # force figures to stay in place (requires float pkg)
+    geometry:
+      - margin=1in
+
+  # ── Format: HTML (for sharing / review) ─────────────────────────────────────
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true  # single self-contained .html file, easy to email
+
+  # ── Format: LaTeX only (for Overleaf upload) ─────────────────────────────────
+  # quarto render index.qmd --to latex
+  latex:
+    keep-tex: true

@@ -1,0 +1,171 @@
+% arxiv_template.tex
+% Custom LaTeX template for Quarto → arXiv-style PDF output.
+% This replaces Quarto's default Pandoc template.
+% Pandoc variables are injected via $variable$ syntax.
+
+\documentclass{article}
+
+% ── Core packages ──────────────────────────────────────────────────────────────
+\usepackage{arxiv}            % arXiv style — upload arxiv.sty to project root
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Map common Unicode Greek/math characters → pdflatex equivalents.
+% Add more from https://www.unicode.org/charts/ if pdflatex complains about
+% "Unicode char \u8:X not set up for use with LaTeX".
+\DeclareUnicodeCharacter{03B1}{\ensuremath{\alpha}}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\DeclareUnicodeCharacter{03B3}{\ensuremath{\gamma}}
+\DeclareUnicodeCharacter{03B4}{\ensuremath{\delta}}
+\DeclareUnicodeCharacter{03B5}{\ensuremath{\varepsilon}}
+\DeclareUnicodeCharacter{03B7}{\ensuremath{\eta}}
+\DeclareUnicodeCharacter{03BA}{\ensuremath{\kappa}}
+\DeclareUnicodeCharacter{03BC}{\ensuremath{\mu}}
+\DeclareUnicodeCharacter{03C1}{\ensuremath{\rho}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{03C4}{\ensuremath{\tau}}
+\DeclareUnicodeCharacter{03C6}{\ensuremath{\phi}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}   % U+2212 MINUS SIGN
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{bm}
+\usepackage{graphicx}
+% Constrain all figures to fit within the text column.
+% Fixes "Overfull \hbox" warnings from wide PNG/raster figures.
+% \pandocbounded{} (Quarto 3.x) is a no-op; this rule does the actual work.
+\setkeys{Gin}{width=\linewidth,totalheight=\textheight,keepaspectratio}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+% calc + xfp are required for Pandoc's proportional column-width formula:
+%   p{(\linewidth - N\tabcolsep) * \real{0.25}}
+% Without them, any multi-column table with auto widths causes a
+% "Missing number, treated as zero" fatal LaTeX error.
+\usepackage{calc}
+\usepackage{xfp}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage{enumitem}
+% geometry already loaded by arxiv.sty — do not reload with options here
+
+% ── Citations ──────────────────────────────────────────────────────────────────
+$if(natbib)$
+\usepackage{natbib}
+\bibliographystyle{$if(biblio-style)$$biblio-style$$else$unsrtnat$endif$}
+$endif$
+$if(biblatex)$
+\usepackage[$if(biblio-style)$style=$biblio-style$,$endif$$for(biblatexoptions)$$biblatexoptions$$sep$,$endfor$]{biblatex}
+$for(bibliography)$
+\addbibresource{$bibliography$}
+$endfor$
+$endif$
+
+% ── Cross-referencing ──────────────────────────────────────────────────────────
+\usepackage{hyperref}
+\usepackage{cleveref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue,
+  pdftitle={$title$},
+  pdfauthor={$for(by-author)$$by-author.name.literal$$sep$, $endfor$},
+}
+
+% ── Float spacing ─────────────────────────────────────────────────────────────
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+
+% ── Pandoc parskip fix ────────────────────────────────────────────────────────
+% arxiv.sty sets \parskip=5.5pt (sized for hand-written LaTeX with few blank
+% lines). Pandoc/Quarto emits blank lines around every equation, figure, and
+% section, and each one becomes a \par that adds 5.5pt of spurious vertical
+% space — producing visible "gaps" above/below equations and floats.
+% Override to a small stretch-only value so structural LaTeX spacing
+% (\intextsep, \floatsep, amsmath's \abovedisplayskip, etc.) controls layout.
+\usepackage{etoolbox}
+\setlength{\parskip}{0pt plus 1pt}
+\AtBeginEnvironment{figure}{\setlength{\parskip}{0pt}}
+\AtBeginEnvironment{figure*}{\setlength{\parskip}{0pt}}
+
+% ── Author block ──────────────────────────────────────────────────────────────
+\usepackage{authblk}
+\renewcommand\Authfont{\bfseries}
+\setlength{\affilsep}{0em}
+
+% ── ORCID icon ────────────────────────────────────────────────────────────────
+% Place orcid.pdf in the manuscript/ directory, or comment out \usebox lines.
+\newbox{\orcidbox}
+\IfFileExists{orcid.pdf}{%
+  \sbox{\orcidbox}{\includegraphics[scale=0.06]{orcid.pdf}}%
+}{%
+  \sbox{\orcidbox}{}%  gracefully degrade if orcid.pdf is absent
+}
+
+% ── Title / authors (injected by Quarto) ─────────────────────────────────────
+\title{$title$}
+
+$for(author)$
+\author[$for(author.affiliations)$$it.id$$sep$,$endfor$]{%
+  $if(author.orcid)$\href{https://orcid.org/$author.orcid$}{\usebox{\orcidbox}\hspace{1mm}}$endif$%
+  $author.name$%
+  $if(author.email)$\thanks{\texttt{$author.email$}}$endif$%
+}
+$endfor$
+
+$for(by-author)$
+$for(by-author.affiliations)$
+\affil[$it.id$]{$it.name$}
+$endfor$
+$endfor$
+
+% ── Pandoc internals ──────────────────────────────────────────────────────────
+$-- Required for Pandoc's table/figure output
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% Quarto 3.x wraps images in \pandocbounded{} — defined here as a no-op.
+% Actual width-capping is handled by \setkeys{Gin} above.
+\providecommand{\pandocbounded}[1]{#1}
+
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+
+% ── Document ──────────────────────────────────────────────────────────────────
+\begin{document}
+\maketitle
+
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+
+$if(keywords)$
+\keywords{$for(keywords)$$keywords$$sep$ \and $endfor$}
+$endif$
+
+$body$
+
+$if(natbib)$
+$if(bibliography)$
+\bibliography{$for(bibliography)$$bibliography$$sep$,$endfor$}
+$endif$
+$endif$
+
+$if(biblatex)$
+\printbibliography$if(biblio-title)$[title=$biblio-title$]$endif$
+$endif$
+
+\end{document}

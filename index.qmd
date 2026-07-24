@@ -1,0 +1,281 @@
+---
+title: "Your Paper Title Here"
+author:
+  - name: Adam Manoogian
+    orcid: 0009-0002-8002-3191
+    email: adam.manoogian@monash.edu
+    affiliations:
+      - id: mc3s
+        name: Monash Centre for Consciousness and Contemplative Studies, Monash University
+      - id: mbi
+        name: Monash Biomedical Imaging, Monash University
+      - id: turner
+        name: Turner Institute for Brain and Mental Health, Monash University
+  - name: Coauthor Name
+    affiliations:
+      - ref: mbi
+abstract: |
+  Your abstract here. This is plain prose — no LaTeX needed.
+  Keep it under 250 words for most journals.
+keywords: [schizotypy, Bayesian inference, predictive coding]
+bibliography: references.bib
+execute:
+  echo: false       # hide all code by default
+  warning: false
+  message: false
+format:
+  pdf:
+    template: arxiv_template.tex
+    pdf-engine: pdflatex   # explicit; avoids lualatex/xelatex compat issues
+    keep-tex: true
+    cite-method: natbib
+    number-sections: true
+    colorlinks: true
+    fig-pos: 'H'
+    geometry:
+      - margin=1in
+---
+
+```{python}
+#| label: setup
+# ── Setup: runs silently, sets up everything used downstream ──────────────────
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib as mpl
+from pathlib import Path
+
+# Consistent style across all figures
+plt.style.use('seaborn-v0_8-whitegrid')
+mpl.rcParams.update({
+    'font.family': 'serif',
+    'font.size': 11,
+    'axes.labelsize': 11,
+    'axes.titlesize': 12,
+    'legend.fontsize': 10,
+    'figure.dpi': 150,
+})
+
+OUTPUT_DIR = Path("outputs")
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+# ── Load your data here ───────────────────────────────────────────────────────
+# df = pd.read_csv("data/processed/main_results.csv")
+# results = pd.read_csv("outputs/glmm_main_results.csv")
+
+# ── Example: simulate some data for the template ─────────────────────────────
+rng = np.random.default_rng(42)
+n = 121
+hq_z      = rng.normal(0, 1, n)
+error_z   = 0.15 * hq_z + rng.normal(0, 1, n)
+conf_norm = -0.08 * error_z + 0.03 * hq_z + rng.normal(0, 0.5, n)
+
+df = pd.DataFrame({"hq_z": hq_z, "error_z": error_z, "conf_norm": conf_norm})
+
+# ── Key results you'll inline in text ─────────────────────────────────────────
+# Replace these with real values from your model outputs
+beta_hq_conf  =  0.031   # HQ → confidence at small violations
+ci_lo, ci_hi  =  0.004,  0.058
+p_pos         =  98.2    # P(β > 0)
+n_final       =  121
+n_excluded    =  14
+```
+
+## Introduction {#sec-intro}
+
+Opening claim about the phenomenon of interest [@friston2010free].
+Predictive coding accounts propose that perception reflects the brain's
+best inference about the causes of sensory input
+[@clark2013whatever; @hohwy2013predictive].
+
+Schizotypy — the continuous trait analogue of psychosis-spectrum symptoms
+[@meehl1962schizotypia] — offers a non-clinical window into aberrant inference
+mechanisms [@corlett2019living]. Prior work has shown perturbations in
+intuitive physics judgments along the schizotypy spectrum, yet the
+perceptual mechanisms remain unclear [@manoogian2025].
+
+We address three questions:
+
+1. Does HQ predict prediction *error* at large physics violations?
+2. Does HQ predict *confidence* at small violations?
+3. Are these effects mediated through a common pathway?
+
+## Methods {#sec-methods}
+
+### Participants {#sec-participants}
+
+`{python} n_final` participants completed the online task after quality
+filtering (`{python} n_excluded` excluded for chance-level accuracy or
+incomplete data; see @sec-exclusions).
+
+### Task Design {#sec-task}
+
+Participants predicted the final position of a target ball following a
+Michotte collision event. Physics properties were systematically violated
+through angular egress deviations ($\pm 4.5$, $\pm 7.5$, $\pm 15°$),
+spatial overlaps (0.75–1.25 contact ratios), temporal asynchronies
+(1–5 frame delays), and size-mass mismatches.
+
+### Statistical Models {#sec-stats}
+
+The primary outcome was prediction error. We fit a Bayesian heteroscedastic
+GLMM with HQ as a continuous predictor:
+
+$$
+\text{conf}_{ij} = \beta_0 + \beta_{\text{HQ}} \cdot HQ_i +
+\beta_{\text{error}} \cdot \text{error}_{ij} +
+\beta_{\text{HQ} \times \text{error}} \cdot HQ_i \cdot \text{error}_{ij} +
+u_i + \varepsilon_{ij}
+$$ {#eq-glmm}
+
+Multi-line equations use `aligned`. **Critical**: the `{#eq-...}` label must
+be on the same line as the closing `$$` — putting it on the next line breaks
+`@eq-...` cross-references (Pandoc emits it as literal body text).
+
+$$\begin{aligned}
+  \log(\sigma_{ij}) &= \log(\sigma_{0,j}) + \beta_{\sigma,HQ} \cdot HQ_i \\
+  \mu_{ij} &= \beta_0 + \beta_{HQ} \cdot HQ_i + u_i
+\end{aligned}$$ {#eq-heteroscedastic}
+
+Models were fit using PyMC with the NumPyro NUTS sampler (4 chains,
+1000 draws, 1000 tuning steps, target acceptance = 0.95).
+
+## Results {#sec-results}
+
+### HQ and Confidence at Small Violations {#sec-results-conf}
+
+```{python}
+#| label: fig-hq-confidence
+#| fig-cap: "HQ predicts elevated confidence at small physics violations. Each point is a participant mean. Shaded region shows 95% credible interval of the posterior predictive."
+#| fig-width: 5.5
+#| fig-height: 4
+
+fig, ax = plt.subplots(figsize=(5.5, 4))
+
+# scatter
+ax.scatter(df.hq_z, df.conf_norm, alpha=0.35, s=18, color='steelblue', zorder=2)
+
+# regression line
+m, b = np.polyfit(df.hq_z, df.conf_norm, 1)
+x_line = np.linspace(df.hq_z.min(), df.hq_z.max(), 100)
+ax.plot(x_line, m * x_line + b, color='steelblue', lw=2, zorder=3)
+
+# 95% CI band (approximate for template — replace with posterior samples)
+resid_std = np.std(df.conf_norm - (m * df.hq_z + b))
+ax.fill_between(x_line,
+                m * x_line + b - 1.96 * resid_std / np.sqrt(n),
+                m * x_line + b + 1.96 * resid_std / np.sqrt(n),
+                alpha=0.2, color='steelblue')
+
+ax.set_xlabel("Hallucinatory Quotient ($z$-scored)")
+ax.set_ylabel("Confidence (normalised)")
+ax.set_title("HQ → Confidence (small violations)")
+ax.axhline(0, color='gray', lw=0.8, ls='--')
+
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "fig_hq_confidence.pdf", bbox_inches='tight')
+plt.show()
+```
+
+HQ predicted elevated confidence at small physics violations
+($\beta$ = `{python} f"{beta_hq_conf:.3f}"`,
+95% CI [`{python} f"{ci_lo:.3f}"`, `{python} f"{ci_hi:.3f}"`],
+$P(\beta > 0)$ = `{python} f"{p_pos:.1f}"`%;
+see @fig-hq-confidence and @eq-glmm).
+
+### Summary Results Table {#sec-results-table}
+
+```{python}
+#| label: tbl-main-results
+#| tbl-cap: "Posterior estimates from the primary Bayesian GLMM. Credible effects (P > 95%) shown in **bold**."
+
+# Replace with real model outputs
+table_data = {
+    "Parameter":     ["HQ → Confidence", "HQ → Error", "Error × HQ"],
+    "Estimate":      ["+0.031",          "+0.077",      "−0.002"],
+    "95% CI":        ["[+0.004, +0.058]","[−0.014, +0.167]","[−0.014, +0.009]"],
+    "P(β > 0)":      ["98.2%",           "95.4%",        "33.8%"],
+    "Credible":      ["Yes",             "Yes",           "No"],
+}
+
+tbl = pd.DataFrame(table_data)
+
+# Quarto renders pandas DataFrames as formatted tables automatically
+from IPython.display import display
+display(tbl.style.hide(axis='index'))
+```
+
+### Multi-panel Figure Example {#sec-multipanel}
+
+```{python}
+#| label: fig-multipanel
+#| fig-cap: "Multi-panel summary. **(A)** HQ vs. prediction error by egress magnitude. **(B)** Confidence variance as a function of HQ z-score."
+#| fig-width: 7
+#| fig-height: 3.5
+
+conditions  = ["±4.5°", "±7.5°", "±15°"]
+colors      = ["#4C72B0", "#DD8452", "#55A868"]
+betas_error = [0.016, -0.003, 0.077]   # replace with real values
+
+fig, axes = plt.subplots(1, 2, figsize=(7, 3.5))
+
+# Panel A: bar plot of condition-level betas
+ax = axes[0]
+bars = ax.bar(conditions, betas_error, color=colors, width=0.5, zorder=2)
+ax.axhline(0, color='black', lw=0.8)
+ax.set_xlabel("Egress magnitude")
+ax.set_ylabel(r"$\hat{\beta}_{HQ}$ (error)")
+ax.set_title("A  HQ → Prediction error")
+
+# Panel B: scatter HQ vs confidence variance
+ax = axes[1]
+conf_var = df.groupby(pd.cut(df.hq_z, 10))['conf_norm'].std().values
+hq_bins  = np.linspace(df.hq_z.min(), df.hq_z.max(), 10)
+ax.scatter(hq_bins, conf_var, color='steelblue', s=40, zorder=3)
+ax.set_xlabel("HQ ($z$-scored, binned)")
+ax.set_ylabel("SD of confidence")
+ax.set_title("B  HQ → Confidence variance")
+
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "fig_multipanel.pdf", bbox_inches='tight')
+plt.show()
+```
+
+## Discussion {#sec-discussion}
+
+The results support @eq-glmm as a useful framing for understanding
+dissociable HQ effects on prediction and confidence (see @fig-multipanel).
+This is consistent with predictive coding accounts of schizotypy
+[@corlett2019living; @adams2016computational].
+
+## Conclusion {#sec-conclusion}
+
+Brief summary. Future directions. One paragraph.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
+
+## Appendix {.appendix}
+
+### Exclusion Criteria {#sec-exclusions}
+
+Participants were excluded for: (1) accuracy at chance level ($< 50\%$
+correct direction), (2) incomplete data ($> 20\%$ missing trials).
+
+### Raw LaTeX blocks {#sec-raw-latex}
+
+When Quarto's markdown can't express something, drop to raw LaTeX:
+
+```{=latex}
+\begin{algorithm}
+\caption{Example algorithm block}
+\begin{algorithmic}
+\STATE Initialize $Q(s,a) \leftarrow 0$
+\FOR{each episode}
+  \STATE Observe $s_t$, select $a_t \sim \pi(a|s_t)$
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+```
