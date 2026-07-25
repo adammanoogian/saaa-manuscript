@@ -259,9 +259,9 @@ from IPython.display import display
 display(auroc2.drop(columns=["provisional"]).style.hide(axis="index"))
 ```
 
-![Group-level and subject-level meta-d′/M-ratio estimates for the RDM and AA tasks (posterior means with 95% HDI; pilot data).](figures/08_metad_by_task.pdf){#fig-metad}
+![Group-level and subject-level meta-d′/M-ratio estimates for the RDM and AA tasks (posterior means with 95% HDI; pilot data).](figures/08_mratio_by_task.png){#fig-metad}
 
-![RDM psychometric function and AA response-consistency curves used to derive the internal-criterion accuracy label (@sec-aa-scoring); pilot data.](figures/08_psychometrics.pdf){#fig-psychometrics}
+![RDM psychometric function (accuracy vs. coherence), AA approach rate by valence (per-participant points behind the group mean ± SEM), and AA approach rate vs. coherence ceiling; pilot data.](figures/08_accuracy_approach_by_coherence.png){#fig-psychometrics}
 
 ### Design Adequacy: Parameter Recovery {#sec-results-recovery}
 
@@ -273,7 +273,7 @@ full tested range (N = 10–150), which is why subject-level M-ratio (and, by
 extension, any subject-level M-ratio × AQ-28 correlation) is treated as
 exploratory rather than confirmatory throughout this report.
 
-![Matched-design parameter-recovery sweep (Phase 9 of the analysis pipeline): subject-level M-ratio recovery (Pearson r, HDI coverage) vs. simulated sample size N, for both tasks, against the two-tier RECOVERABLE gate (r ≥ 0.80 and coverage ≥ 0.90). Both tasks are GROUP_LEVEL_ONLY at every tested N — the design-adequacy evidence for this report's group-primary / AQ-exploratory framing.](figures/08_recovery.pdf){#fig-recovery}
+![Matched-design parameter-recovery sweep (Phase 9 of the analysis pipeline): subject-level M-ratio recovery (Pearson r, HDI coverage) vs. simulated sample size N, for both tasks, against the two-tier RECOVERABLE gate (r ≥ 0.80 and coverage ≥ 0.90). Both tasks are GROUP_LEVEL_ONLY at every tested N — the design-adequacy evidence for this report's group-primary / AQ-exploratory framing.](figures/08_recovery_by_sample_size.png){#fig-recovery}
 
 ### Convergent-Estimator Cross-Checks {#sec-results-convergent}
 
@@ -298,7 +298,7 @@ exploratory regression only, given the GROUP_LEVEL_ONLY recovery verdict for
 subject-level M-ratio (@sec-results-recovery). @fig-aq-regression shows this
 exploratory relationship for both tasks.
 
-![Exploratory regression of log(M-ratio) on AQ-28 (trait autistic-like characteristics), both tasks. Marked EXPLORATORY given the GROUP_LEVEL_ONLY parameter-recovery verdict (@fig-recovery); pilot data.](figures/08_aq_regression.pdf){#fig-aq-regression}
+![Exploratory regression of log(M-ratio) on AQ-28 (trait autistic-like characteristics), both tasks. Marked EXPLORATORY given the GROUP_LEVEL_ONLY parameter-recovery verdict (@fig-recovery); pilot data.](figures/08_mratio_by_aq28.png){#fig-aq-regression}
 
 ### Cross-Task Generalization (Pending) {#sec-crosstask}
 
@@ -308,14 +308,14 @@ whether metacognitive efficiency generalizes between the RDM and AA tasks
 graceful-skip pending R-environment provisioning (@sec-stats); @fig-crosstask
 is included as a placeholder for the eventual analysis.
 
-![Cross-task M-ratio covariance (ρ) placeholder, pending R `hmetad` environment provisioning; not yet a real cross-task estimate.](figures/08_crosstask.pdf){#fig-crosstask}
+![Cross-task M-ratio covariance (ρ) placeholder, pending R `hmetad` environment provisioning; not yet a real cross-task estimate.](figures/08_crosstask_rho.png){#fig-crosstask}
 
 ### Supplementary Diagnostics {#sec-supplements}
 
 @fig-supplements collects supplementary model-diagnostic panels (e.g.
 convergence and sensitivity checks) referenced throughout the Results above.
 
-![Supplementary model-diagnostic panels; pilot data.](figures/08_supplements.pdf){#fig-supplements}
+![Supplementary model-diagnostic panels; pilot data.](figures/08_glmm_coefficients_diagnostics.png){#fig-supplements}
 
 ## Discussion {#sec-discussion}
 
