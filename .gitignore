@@ -12,3 +12,5 @@
 # Pipeline-copied figures (rebuilt by the Snakemake `manuscript` rule)
 /figures/*
 !/figures/.gitkeep
+
+**/*.quarto_ipynb

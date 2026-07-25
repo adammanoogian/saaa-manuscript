@@ -1,5 +1,5 @@
 ---
-title: "Your Paper Title Here"
+title: "Metacognitive Efficiency Across a Perceptual and a Social-Evaluative Decision Task: A Provisional Pilot Report"
 author:
   - name: Adam Manoogian
     orcid: 0009-0002-8002-3191
@@ -15,9 +15,19 @@ author:
     affiliations:
       - ref: mbi
 abstract: |
-  Your abstract here. This is plain prose — no LaTeX needed.
-  Keep it under 250 words for most journals.
-keywords: [schizotypy, Bayesian inference, predictive coding]
+  We report a provisional, pilot-stage analysis of a dual-task confidence
+  design combining a perceptual random-dot-motion (RDM) discrimination task
+  and a social-evaluative approach/avoidance (AA) decision task, each paired
+  with a three-point confidence rating. Metacognitive efficiency (M-ratio) is
+  estimated hierarchically for both tasks; a matched-design parameter-recovery
+  analysis shows that at the trial budgets used here (64 RDM / 48 AA trials
+  per subject), only group-level M-ratio estimates are recoverable — individual
+  differences in M-ratio are not. Group-level estimates are therefore reported
+  as the primary result; correlations between M-ratio and trait autistic-like
+  characteristics (AQ-28) are reported as exploratory. All results in this
+  report are pilot data and carry a PILOT watermark until the full sample is
+  collected.
+keywords: [metacognition, meta-d', M-ratio, confidence, approach-avoidance, random-dot motion, hierarchical Bayesian modeling]
 bibliography: references.bib
 execute:
   echo: false       # hide all code by default
@@ -38,244 +48,303 @@ format:
 
 ```{python}
 #| label: setup
-# ── Setup: runs silently, sets up everything used downstream ──────────────────
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib as mpl
+#| echo: false
+import sys, json
 from pathlib import Path
+import pandas as pd
 
-# Consistent style across all figures
-plt.style.use('seaborn-v0_8-whitegrid')
-mpl.rcParams.update({
-    'font.family': 'serif',
-    'font.size': 11,
-    'axes.labelsize': 11,
-    'axes.titlesize': 12,
-    'legend.fontsize': 10,
-    'figure.dpi': 150,
-})
+# manuscript/ is a submodule; analysis/ is its sibling one level up.
+REPO_ROOT = Path("..").resolve()
+sys.path.insert(0, str(REPO_ROOT / "analysis"))
+import config as cfg   # reuse the pipeline's path constants
 
-OUTPUT_DIR = Path("outputs")
-OUTPUT_DIR.mkdir(exist_ok=True)
-
-# ── Load your data here ───────────────────────────────────────────────────────
-# df = pd.read_csv("data/processed/main_results.csv")
-# results = pd.read_csv("outputs/glmm_main_results.csv")
-
-# ── Example: simulate some data for the template ─────────────────────────────
-rng = np.random.default_rng(42)
-n = 121
-hq_z      = rng.normal(0, 1, n)
-error_z   = 0.15 * hq_z + rng.normal(0, 1, n)
-conf_norm = -0.08 * error_z + 0.03 * hq_z + rng.normal(0, 0.5, n)
-
-df = pd.DataFrame({"hq_z": hq_z, "error_z": error_z, "conf_norm": conf_norm})
-
-# ── Key results you'll inline in text ─────────────────────────────────────────
-# Replace these with real values from your model outputs
-beta_hq_conf  =  0.031   # HQ → confidence at small violations
-ci_lo, ci_hi  =  0.004,  0.058
-p_pos         =  98.2    # P(β > 0)
-n_final       =  121
-n_excluded    =  14
+stats = json.loads(Path(cfg.STATS_SUMMARY_JSON).read_text())
+demographics = pd.read_csv(cfg.TABLE_DEMOGRAPHICS_CSV)
+model_comparison = pd.read_csv(cfg.TABLE_MODEL_COMPARISON_CSV)
+auroc2 = pd.read_csv(cfg.TABLE_AUROC2_CSV)
+# provisional / provisional_reason drive the PILOT watermark (Task 3)
+PROVISIONAL = bool(stats["provisional"])
+PROVISIONAL_REASON = stats["provisional_reason"]
 ```
+
+```{python}
+#| label: derived
+#| echo: false
+
+# Small, non-recomputed lookups against the already-loaded Stage-07 tables —
+# no statistic here is computed from trial-level data, only selected from a
+# cell that Stage 07 already assembled.
+age_mean = float(demographics.loc[demographics["statistic"] == "age_mean", "value"].iloc[0])
+age_sd = float(demographics.loc[demographics["statistic"] == "age_sd", "value"].iloc[0])
+n_demo = int(demographics.loc[demographics["statistic"] == "n", "value"].iloc[0])
+
+_rdm_conv = model_comparison.query("comparison == 'numpyro_vs_mle' and task == 'rdm'").iloc[0]
+rdm_numpyro_mratio = float(_rdm_conv["numpyro_group_mean"])
+rdm_mle_mratio = float(_rdm_conv["mle_mean"])
+
+_aa_conv = model_comparison.query("comparison == 'numpyro_vs_mle' and task == 'aa'").iloc[0]
+aa_mle_mratio_undefined = pd.isna(_aa_conv["mle_mean"])
+
+watermark_text = (
+    f"**PILOT DATA — {PROVISIONAL_REASON}**" if PROVISIONAL else ""
+)
+```
+
+`{python} watermark_text`
+
+**Provisional pilot report — framing stated up front.** This report is built
+entirely from pilot data (`{python} stats["n_total"]` sessions collected before
+the full-sample launch); every quantity below is watermarked as PILOT for as
+long as `` stats["provisional"] `` is `True` (see the inline notice above,
+which disappears automatically once real-sample data flips that pipeline flag
+to `False`). Two framing commitments follow directly from this pilot's own
+design-adequacy check (@fig-recovery) and hold for the rest of this report:
+
+1. **Group-level estimates are the primary claim.** A matched-design parameter-recovery
+   sweep (Phase 9 of the analysis pipeline) simulated cohorts at this study's exact
+   trial counts (RDM: 64 trials/subject; AA: 48 trials/subject) across N = 10, 50, 100,
+   150 simulated subjects and evaluated subject-level M-ratio recovery against a
+   two-tier gate (Pearson r ≥ 0.80 *and* HDI coverage ≥ 0.90). **Both tasks were
+   GROUP_LEVEL_ONLY at every tested N** — AA's subject-level r plateaus at 0.76–0.79
+   (a 48-trial ceiling that does not improve with more subjects), and RDM's subject-level
+   HDI coverage stays below the 0.90 threshold (0.84–0.88) even at N = 150. Group-level
+   mean recovery, by contrast, was clean for both tasks at every N (see @fig-recovery).
+   Individual-differences claims about *subject-level* M-ratio are therefore not
+   supported by this design at these trial budgets, and are not the primary claim of
+   this report.
+2. **AQ-28 trait correlations are exploratory, not confirmatory.** Because subject-level
+   M-ratio is not reliably recoverable at this design's trial counts, any relationship
+   between M-ratio and trait autistic-like characteristics (AQ-28) reported below
+   (@fig-aq-regression) is exploratory and should not be treated as a confirmatory test
+   of an individual-differences hypothesis until a design with sufficient per-subject
+   trials (or per-subject data pooling across a much larger N) is run.
 
 ## Introduction {#sec-intro}
 
-Opening claim about the phenomenon of interest [@friston2010free].
-Predictive coding accounts propose that perception reflects the brain's
-best inference about the causes of sensory input
-[@clark2013whatever; @hohwy2013predictive].
+Metacognitive sensitivity — how well subjective confidence tracks objective
+accuracy — is most rigorously quantified via meta-d′ and its bias-normalized
+ratio to first-order sensitivity, M-ratio, estimated hierarchically across
+confidence-rating paradigms [@fleming2017hmetad]. Recent methodological work
+has cautioned that estimates of metacognitive ability are highly sensitive to
+task and analysis choices [@rahnev2025comprehensive; @rahnev2019how], and that
+metacognitive efficiency and metacognitive bias, while conceptually distinct,
+are not always empirically separable at typical trial counts [@xue2021examining].
+Complementary, model-based routes to the same construct include generative
+metacognitive information-theoretic accounts [@dayan2023metacognitive] and
+confidence-as-noisy-decision-reliability models such as CASANDRE
+[@boundy-singer2022confidence]. Metacognitive sensitivity generalizes only
+partially across domains — correlating moderately but incompletely across
+perceptual and non-perceptual tasks, consistent with a partial "G factor" for
+metacognition [@mazancieux2020there] — and extends meaningfully into affective
+and social-evaluative judgements: explicit confidence informs subsequent
+value-based choice [@folke2016explicit], and metacognitive measures generalize,
+with important caveats, to judgements about emotion [@lee2024exploring].
 
-Schizotypy — the continuous trait analogue of psychosis-spectrum symptoms
-[@meehl1962schizotypia] — offers a non-clinical window into aberrant inference
-mechanisms [@corlett2019living]. Prior work has shown perturbations in
-intuitive physics judgments along the schizotypy spectrum, yet the
-perceptual mechanisms remain unclear [@manoogian2025].
-
-We address three questions:
-
-1. Does HQ predict prediction *error* at large physics violations?
-2. Does HQ predict *confidence* at small violations?
-3. Are these effects mediated through a common pathway?
+This pilot asks whether metacognitive efficiency generalizes between a classic
+perceptual discrimination task (random-dot motion, RDM) and a social-evaluative
+approach/avoidance (AA) decision task performed by the same subjects, and
+whether it is further modulated by trait autistic-like characteristics
+(AQ-28). Given the design-adequacy limits established below, we treat the
+cross-task and group-level questions as primary and the trait-correlation
+question as exploratory (see the framing notice above).
 
 ## Methods {#sec-methods}
 
 ### Participants {#sec-participants}
 
-`{python} n_final` participants completed the online task after quality
-filtering (`{python} n_excluded` excluded for chance-level accuracy or
-incomplete data; see @sec-exclusions).
+`{python} stats["n_total"]` sessions were collected in this pilot. Sessions were
+excluded for failing an in-task attention check
+(`{python} stats["n_excl_attention"]` excluded), failing an RDM catch-trial
+accuracy criterion (`{python} stats["n_excl_catch"]` excluded), or being a
+repeat/duplicate session (`{python} stats["n_excl_repeat"]` excluded), leaving
+`{python} stats["n_included"]` included sessions for the primary hierarchical
+meta-d′ analyses. Of these, `{python} stats["n_aa_scoreable"]` sessions
+additionally had a valid internal-criterion AA score (see @sec-aa-scoring) and
+so contributed to the AA-task meta-d′ fit. Included participants had a mean
+age of `{python} f"{age_mean:.1f}"` years (SD = `{python} f"{age_sd:.1f}"`,
+n = `{python} n_demo`); demographic composition is summarized in
+@tbl-demographics.
+
+```{python}
+#| label: tbl-demographics
+#| tbl-cap: "Demographic composition of included participants (Stage-07 CONSORT-filtered n; pilot data)."
+from IPython.display import display
+display(demographics.drop(columns=["provisional"]).style.hide(axis="index"))
+```
 
 ### Task Design {#sec-task}
 
-Participants predicted the final position of a target ball following a
-Michotte collision event. Physics properties were systematically violated
-through angular egress deviations ($\pm 4.5$, $\pm 7.5$, $\pm 15°$),
-spatial overlaps (0.75–1.25 contact ratios), temporal asynchronies
-(1–5 frame delays), and size-mass mismatches.
+Each subject completed two decision tasks, each followed by a three-point
+confidence rating (low/medium/high) on every trial. The **RDM task** was a
+64-trial random-dot-motion discrimination task (four coherence levels, 16
+trials each) in which subjects judged net dot-motion direction. The **AA
+task** was a 48-trial social-evaluative approach/avoidance decision task in
+which subjects judged whether to approach or avoid a briefly presented social
+stimulus at graded evidence strength. Because the AA task has no experimenter-defined
+"correct" answer (approach/avoid is a subjective preference, not a
+discriminable ground truth), AA responses were scored against each subject's
+own median response at each evidence level — an internal-criterion scoring
+scheme (@sec-aa-scoring) that yields a `correct`/`incorrect` label usable by
+the same signal-detection meta-d′ machinery as the RDM task. All subjects also
+completed the AQ-28 (Autism-Spectrum Quotient Short Form; Hoekstra et al.,
+2011, derived from the original AQ-50), a continuous trait covariate of
+autistic-like characteristics used as an exploratory regressor on log(M-ratio)
+(@sec-aq-regression).
+
+### AA Internal-Criterion Scoring {#sec-aa-scoring}
+
+For each subject and coherence/evidence level, the AA task's approach/avoid
+responses were split around that subject's own median response, and consistency
+with the majority response at that level was scored as `correct`. This
+subject-relative scoring is the only way to define first-order accuracy for a
+task with no objective ground truth, and is a design choice this report
+treats as fixed (not itself estimated).
 
 ### Statistical Models {#sec-stats}
 
-The primary outcome was prediction error. We fit a Bayesian heteroscedastic
-GLMM with HQ as a continuous predictor:
+Meta-d′ and M-ratio were estimated hierarchically for each task using a custom
+NumPyro (NUTS) implementation of the HMeta-d generative model
+[@fleming2017hmetad], with RDM stimulus coherence entered as a within-subject
+covariate on first-order sensitivity. As a convergent-estimator cross-check,
+group-level M-ratio was also estimated via the classical maximum-likelihood
+meta-d′ estimator (metadpy); RDM's NumPyro group M-ratio
+(`{python} f"{rdm_numpyro_mratio:.3f}"`) and its MLE counterpart
+(`{python} f"{rdm_mle_mratio:.3f}"`) are compared in @sec-results-convergent.
+`{python} "The AA MLE cross-check was undefined (NaN) for every included AA subject at this pilot's sample size" if aa_mle_mratio_undefined else ""`,
+an upstream characteristic of the MLE estimator at very small per-cell trial
+counts rather than a NumPyro fitting failure.
 
-$$
-\text{conf}_{ij} = \beta_0 + \beta_{\text{HQ}} \cdot HQ_i +
-\beta_{\text{error}} \cdot \text{error}_{ij} +
-\beta_{\text{HQ} \times \text{error}} \cdot HQ_i \cdot \text{error}_{ij} +
-u_i + \varepsilon_{ij}
-$$ {#eq-glmm}
-
-Multi-line equations use `aligned`. **Critical**: the `{#eq-...}` label must
-be on the same line as the closing `$$` — putting it on the next line breaks
-`@eq-...` cross-references (Pandoc emits it as literal body text).
-
-$$\begin{aligned}
-  \log(\sigma_{ij}) &= \log(\sigma_{0,j}) + \beta_{\sigma,HQ} \cdot HQ_i \\
-  \mu_{ij} &= \beta_0 + \beta_{HQ} \cdot HQ_i + u_i
-\end{aligned}$$ {#eq-heteroscedastic}
-
-Models were fit using PyMC with the NumPyro NUTS sampler (4 chains,
-1000 draws, 1000 tuning steps, target acceptance = 0.95).
+Confidence ratings on both tasks were additionally modeled with cumulative-ordinal
+(bambi, `family="cumulative"`, NumPyro backend) generalized linear mixed models
+of confidence as a function of task-specific predictors (coherence × accuracy for
+RDM; coherence-at-response × AQ-28 for AA), cross-checked against a
+statsmodels `MixedLM` linear-approximation fit of the same fixed-effect terms
+(@sec-results-convergent). Convergent measures of metacognitive
+efficiency — CASANDRE [@boundy-singer2022confidence] and meta-I
+[@dayan2023metacognitive], both fit via the R `statConfR` package — are
+configured in the pipeline as a graceful-skip stage and will be reported
+once the project's R environment is provisioned; this pilot report does not
+yet include them. Likewise, the cross-task M-ratio covariance (ρ, via R
+`hmetad`) that would formally test the cross-task generalization question
+posed in @sec-intro is pending the same R provisioning step and is reported
+here only as a placeholder figure (@fig-crosstask).
 
 ## Results {#sec-results}
 
-### HQ and Confidence at Small Violations {#sec-results-conf}
+### Group-Level Metacognitive Efficiency {#sec-results-group}
+
+Consistent with the primary/exploratory framing established above, we report
+group-level M-ratio as the primary metacognitive-efficiency estimate for each
+task. RDM group log(M-ratio) $= `{python} f'{stats["rdm_log_mratio_group_mean"]:.3f}'`$
+(95% HDI [`{python} f'{stats["rdm_log_mratio_group_hdi_low"]:.3f}'`,
+`{python} f'{stats["rdm_log_mratio_group_hdi_high"]:.3f}'`]; equivalent
+M-ratio $= `{python} f'{stats["rdm_m_ratio_group_mean"]:.3f}'`$). AA group
+log(M-ratio) $= `{python} f'{stats["aa_log_mratio_group_mean"]:.3f}'`$ (95% HDI
+[`{python} f'{stats["aa_log_mratio_group_hdi_low"]:.3f}'`,
+`{python} f'{stats["aa_log_mratio_group_hdi_high"]:.3f}'`]; equivalent M-ratio
+$= `{python} f'{stats["aa_m_ratio_group_mean"]:.3f}'`$). Both tasks' 95% HDIs
+comfortably straddle zero on the log scale at this pilot's sample size, as
+expected given `{python} stats["n_included"]` included subjects. Type-2
+discrimination for the RDM task, quantified via the area under the type-2 ROC
+curve, was `{python} f'{stats["rdm_auroc2_mean"]:.3f}'` ±
+`{python} f'{stats["rdm_auroc2_sd"]:.3f}'` (n = `{python} stats["rdm_auroc2_n"]`),
+numerically above chance (0.5) though not yet formally tested given the small
+pilot n (@tbl-auroc2). Group-level meta-d′/M-ratio estimates for both tasks
+are shown in @fig-metad and psychometric-function fits in @fig-psychometrics.
 
 ```{python}
-#| label: fig-hq-confidence
-#| fig-cap: "HQ predicts elevated confidence at small physics violations. Each point is a participant mean. Shaded region shows 95% credible interval of the posterior predictive."
-#| fig-width: 5.5
-#| fig-height: 4
-
-fig, ax = plt.subplots(figsize=(5.5, 4))
-
-# scatter
-ax.scatter(df.hq_z, df.conf_norm, alpha=0.35, s=18, color='steelblue', zorder=2)
-
-# regression line
-m, b = np.polyfit(df.hq_z, df.conf_norm, 1)
-x_line = np.linspace(df.hq_z.min(), df.hq_z.max(), 100)
-ax.plot(x_line, m * x_line + b, color='steelblue', lw=2, zorder=3)
-
-# 95% CI band (approximate for template — replace with posterior samples)
-resid_std = np.std(df.conf_norm - (m * df.hq_z + b))
-ax.fill_between(x_line,
-                m * x_line + b - 1.96 * resid_std / np.sqrt(n),
-                m * x_line + b + 1.96 * resid_std / np.sqrt(n),
-                alpha=0.2, color='steelblue')
-
-ax.set_xlabel("Hallucinatory Quotient ($z$-scored)")
-ax.set_ylabel("Confidence (normalised)")
-ax.set_title("HQ → Confidence (small violations)")
-ax.axhline(0, color='gray', lw=0.8, ls='--')
-
-plt.tight_layout()
-plt.savefig(OUTPUT_DIR / "fig_hq_confidence.pdf", bbox_inches='tight')
-plt.show()
-```
-
-HQ predicted elevated confidence at small physics violations
-($\beta$ = `{python} f"{beta_hq_conf:.3f}"`,
-95% CI [`{python} f"{ci_lo:.3f}"`, `{python} f"{ci_hi:.3f}"`],
-$P(\beta > 0)$ = `{python} f"{p_pos:.1f}"`%;
-see @fig-hq-confidence and @eq-glmm).
-
-### Summary Results Table {#sec-results-table}
-
-```{python}
-#| label: tbl-main-results
-#| tbl-cap: "Posterior estimates from the primary Bayesian GLMM. Credible effects (P > 95%) shown in **bold**."
-
-# Replace with real model outputs
-table_data = {
-    "Parameter":     ["HQ → Confidence", "HQ → Error", "Error × HQ"],
-    "Estimate":      ["+0.031",          "+0.077",      "−0.002"],
-    "95% CI":        ["[+0.004, +0.058]","[−0.014, +0.167]","[−0.014, +0.009]"],
-    "P(β > 0)":      ["98.2%",           "95.4%",        "33.8%"],
-    "Credible":      ["Yes",             "Yes",           "No"],
-}
-
-tbl = pd.DataFrame(table_data)
-
-# Quarto renders pandas DataFrames as formatted tables automatically
+#| label: tbl-auroc2
+#| tbl-cap: "RDM type-2 AUROC (area under the type-2 ROC curve), one-sample test against chance (0.5); pilot data."
 from IPython.display import display
-display(tbl.style.hide(axis='index'))
+display(auroc2.drop(columns=["provisional"]).style.hide(axis="index"))
 ```
 
-### Multi-panel Figure Example {#sec-multipanel}
+![Group-level and subject-level meta-d′/M-ratio estimates for the RDM and AA tasks (posterior means with 95% HDI; pilot data).](figures/08_metad_by_task.pdf){#fig-metad}
+
+![RDM psychometric function and AA response-consistency curves used to derive the internal-criterion accuracy label (@sec-aa-scoring); pilot data.](figures/08_psychometrics.pdf){#fig-psychometrics}
+
+### Design Adequacy: Parameter Recovery {#sec-results-recovery}
+
+@fig-recovery shows the matched-design parameter-recovery sweep referenced in
+the framing notice above: subject-level M-ratio recovery (Pearson r and HDI
+coverage) as a function of simulated sample size N, for both tasks, against
+the two-tier RECOVERABLE gate. Both tasks remain GROUP_LEVEL_ONLY across the
+full tested range (N = 10–150), which is why subject-level M-ratio (and, by
+extension, any subject-level M-ratio × AQ-28 correlation) is treated as
+exploratory rather than confirmatory throughout this report.
+
+![Matched-design parameter-recovery sweep (Phase 9 of the analysis pipeline): subject-level M-ratio recovery (Pearson r, HDI coverage) vs. simulated sample size N, for both tasks, against the two-tier RECOVERABLE gate (r ≥ 0.80 and coverage ≥ 0.90). Both tasks are GROUP_LEVEL_ONLY at every tested N — the design-adequacy evidence for this report's group-primary / AQ-exploratory framing.](figures/08_recovery.pdf){#fig-recovery}
+
+### Convergent-Estimator Cross-Checks {#sec-results-convergent}
+
+@tbl-model-comparison reports the full set of convergent-estimator
+cross-checks assembled by the pipeline: bambi cumulative-GLMM confidence
+coefficients against their statsmodels `MixedLM` linear-approximation
+counterparts (term-by-term, both tasks), and the NumPyro-vs-MLE group M-ratio
+cross-check discussed in @sec-stats.
 
 ```{python}
-#| label: fig-multipanel
-#| fig-cap: "Multi-panel summary. **(A)** HQ vs. prediction error by egress magnitude. **(B)** Confidence variance as a function of HQ z-score."
-#| fig-width: 7
-#| fig-height: 3.5
-
-conditions  = ["±4.5°", "±7.5°", "±15°"]
-colors      = ["#4C72B0", "#DD8452", "#55A868"]
-betas_error = [0.016, -0.003, 0.077]   # replace with real values
-
-fig, axes = plt.subplots(1, 2, figsize=(7, 3.5))
-
-# Panel A: bar plot of condition-level betas
-ax = axes[0]
-bars = ax.bar(conditions, betas_error, color=colors, width=0.5, zorder=2)
-ax.axhline(0, color='black', lw=0.8)
-ax.set_xlabel("Egress magnitude")
-ax.set_ylabel(r"$\hat{\beta}_{HQ}$ (error)")
-ax.set_title("A  HQ → Prediction error")
-
-# Panel B: scatter HQ vs confidence variance
-ax = axes[1]
-conf_var = df.groupby(pd.cut(df.hq_z, 10))['conf_norm'].std().values
-hq_bins  = np.linspace(df.hq_z.min(), df.hq_z.max(), 10)
-ax.scatter(hq_bins, conf_var, color='steelblue', s=40, zorder=3)
-ax.set_xlabel("HQ ($z$-scored, binned)")
-ax.set_ylabel("SD of confidence")
-ax.set_title("B  HQ → Confidence variance")
-
-plt.tight_layout()
-plt.savefig(OUTPUT_DIR / "fig_multipanel.pdf", bbox_inches='tight')
-plt.show()
+#| label: tbl-model-comparison
+#| tbl-cap: "Convergent-estimator cross-checks: bambi cumulative-GLMM vs. statsmodels MixedLM confidence coefficients, and NumPyro vs. classical-MLE group M-ratio; pilot data."
+from IPython.display import display
+display(model_comparison.drop(columns=["provisional"]).style.hide(axis="index"))
 ```
+
+### Exploratory: AQ-28 and Metacognitive Efficiency {#sec-aq-regression}
+
+As flagged in the framing notice above, the relationship between AQ-28 (trait
+autistic-like characteristics) and log(M-ratio) is reported here as an
+exploratory regression only, given the GROUP_LEVEL_ONLY recovery verdict for
+subject-level M-ratio (@sec-results-recovery). @fig-aq-regression shows this
+exploratory relationship for both tasks.
+
+![Exploratory regression of log(M-ratio) on AQ-28 (trait autistic-like characteristics), both tasks. Marked EXPLORATORY given the GROUP_LEVEL_ONLY parameter-recovery verdict (@fig-recovery); pilot data.](figures/08_aq_regression.pdf){#fig-aq-regression}
+
+### Cross-Task Generalization (Pending) {#sec-crosstask}
+
+The cross-task M-ratio covariance (ρ) analysis that would directly test
+whether metacognitive efficiency generalizes between the RDM and AA tasks
+[@mazancieux2020there] requires the R `hmetad` fit and is currently a
+graceful-skip pending R-environment provisioning (@sec-stats); @fig-crosstask
+is included as a placeholder for the eventual analysis.
+
+![Cross-task M-ratio covariance (ρ) placeholder, pending R `hmetad` environment provisioning; not yet a real cross-task estimate.](figures/08_crosstask.pdf){#fig-crosstask}
+
+### Supplementary Diagnostics {#sec-supplements}
+
+@fig-supplements collects supplementary model-diagnostic panels (e.g.
+convergence and sensitivity checks) referenced throughout the Results above.
+
+![Supplementary model-diagnostic panels; pilot data.](figures/08_supplements.pdf){#fig-supplements}
 
 ## Discussion {#sec-discussion}
 
-The results support @eq-glmm as a useful framing for understanding
-dissociable HQ effects on prediction and confidence (see @fig-multipanel).
-This is consistent with predictive coding accounts of schizotypy
-[@corlett2019living; @adams2016computational].
+At this pilot's sample size, group-level metacognitive efficiency (M-ratio)
+is estimable and directionally interpretable for both the perceptual RDM task
+and the social-evaluative AA task (@sec-results-group), while subject-level
+M-ratio — and any individual-differences claim built on it, including the
+AQ-28 relationship explored in @sec-aq-regression — is not yet empirically
+supported by this design's trial budgets (@sec-results-recovery). This is a
+property of the design (trial counts per subject), not of the pilot's small
+N: the recovery sweep in @fig-recovery was run across a much wider range of
+simulated subjects (N = 10–150) than this pilot currently has, and the
+GROUP_LEVEL_ONLY verdict held throughout. Formally testing cross-task
+generalization of metacognitive efficiency [@mazancieux2020there] and
+incorporating convergent CASANDRE/meta-I estimates
+[@boundy-singer2022confidence; @dayan2023metacognitive] both remain pending
+R-environment provisioning steps rather than open scientific questions at this
+stage.
 
 ## Conclusion {#sec-conclusion}
 
-Brief summary. Future directions. One paragraph.
+This provisional pilot report establishes the group-primary / AQ-exploratory
+reporting convention, grounded in a matched-design parameter-recovery
+analysis, that the full-sample analysis will continue to follow. All
+quantities above are watermarked PILOT and will update automatically —
+including the disappearance of the watermark itself — once the pipeline's
+`provisional` flag flips to `False` on the full dataset.
 
 ## References {.unnumbered}
 
 ::: {#refs}
 :::
-
-## Appendix {.appendix}
-
-### Exclusion Criteria {#sec-exclusions}
-
-Participants were excluded for: (1) accuracy at chance level ($< 50\%$
-correct direction), (2) incomplete data ($> 20\%$ missing trials).
-
-### Raw LaTeX blocks {#sec-raw-latex}
-
-When Quarto's markdown can't express something, drop to raw LaTeX:
-
-```{=latex}
-\begin{algorithm}
-\caption{Example algorithm block}
-\begin{algorithmic}
-\STATE Initialize $Q(s,a) \leftarrow 0$
-\FOR{each episode}
-  \STATE Observe $s_t$, select $a_t \sim \pi(a|s_t)$
-\ENDFOR
-\end{algorithmic}
-\end{algorithm}
-```
