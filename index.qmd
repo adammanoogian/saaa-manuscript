@@ -235,14 +235,14 @@ here only as a placeholder figure (@fig-crosstask).
 
 Consistent with the primary/exploratory framing established above, we report
 group-level M-ratio as the primary metacognitive-efficiency estimate for each
-task. RDM group log(M-ratio) $= `{python} f'{stats["rdm_log_mratio_group_mean"]:.3f}'`$
+task. RDM group log(M-ratio) = `{python} f'{stats["rdm_log_mratio_group_mean"]:.3f}'`
 (95% HDI [`{python} f'{stats["rdm_log_mratio_group_hdi_low"]:.3f}'`,
 `{python} f'{stats["rdm_log_mratio_group_hdi_high"]:.3f}'`]; equivalent
-M-ratio $= `{python} f'{stats["rdm_m_ratio_group_mean"]:.3f}'`$). AA group
-log(M-ratio) $= `{python} f'{stats["aa_log_mratio_group_mean"]:.3f}'`$ (95% HDI
+M-ratio = `{python} f'{stats["rdm_m_ratio_group_mean"]:.3f}'`). AA group
+log(M-ratio) = `{python} f'{stats["aa_log_mratio_group_mean"]:.3f}'` (95% HDI
 [`{python} f'{stats["aa_log_mratio_group_hdi_low"]:.3f}'`,
 `{python} f'{stats["aa_log_mratio_group_hdi_high"]:.3f}'`]; equivalent M-ratio
-$= `{python} f'{stats["aa_m_ratio_group_mean"]:.3f}'`$). Both tasks' 95% HDIs
+= `{python} f'{stats["aa_m_ratio_group_mean"]:.3f}'`). Both tasks' 95% HDIs
 comfortably straddle zero on the log scale at this pilot's sample size, as
 expected given `{python} stats["n_included"]` included subjects. Type-2
 discrimination for the RDM task, quantified via the area under the type-2 ROC
