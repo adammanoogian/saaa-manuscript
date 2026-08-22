@@ -93,7 +93,7 @@ aa_mle_note = (
     else
     "The AA MLE cross-check is defined for most included AA subjects "
     "under metasignal's zero-cell-count padding rule, and is compared "
-    "alongside RDM's in @sec-results-convergent."
+    "alongside RDM's above."
 )
 
 # Metasignal-computed metacognition measures (Stage 05b, pooled cell only) —
@@ -239,9 +239,10 @@ of confidence as a function of task-specific predictors (coherence × accuracy f
 RDM; coherence-at-response × AQ-28 for AA), cross-checked against a
 statsmodels `MixedLM` linear-approximation fit of the same fixed-effect terms
 (@sec-results-convergent). Convergent measures of metacognitive
-efficiency — the meta-uncertainty parameter of the confidence-as-noisy-
-reliability model [@boundy-singer2022confidence], information-theoretic
-meta-I [@dayan2023metacognitive], and lognormal meta-noise — are computed
+efficiency — the meta-uncertainty parameter of the
+confidence-as-noisy-decision-reliability model
+[@boundy-singer2022confidence], information-theoretic meta-I
+[@dayan2023metacognitive], and lognormal meta-noise — are computed
 in Python with the `metasignal` package's implementation of the Rahnev
 (2025) comprehensive measure suite [@rahnev2025comprehensive], reported
 here as SECONDARY/EXPLORATORY measures at this pilot's sample size: AA
