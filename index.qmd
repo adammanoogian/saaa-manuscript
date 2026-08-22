@@ -84,6 +84,27 @@ rdm_mle_mratio = float(_rdm_conv["mle_mean"])
 
 _aa_conv = model_comparison.query("comparison == 'numpyro_vs_mle' and task == 'aa'").iloc[0]
 aa_mle_mratio_undefined = pd.isna(_aa_conv["mle_mean"])
+aa_mle_note = (
+    "The AA MLE cross-check was undefined (NaN) for every included AA "
+    "subject at this pilot's sample size, an upstream characteristic of "
+    "the MLE estimator at very small per-cell trial counts rather than a "
+    "NumPyro fitting failure."
+    if aa_mle_mratio_undefined
+    else
+    "The AA MLE cross-check is defined for most included AA subjects "
+    "under metasignal's zero-cell-count padding rule, and is compared "
+    "alongside RDM's in @sec-results-convergent."
+)
+
+# Metasignal-computed metacognition measures (Stage 05b, pooled cell only) —
+# selected as flat keys already summarized by the pipeline, never recomputed
+# here. A missing key degrades to NaN rather than raising, so the manuscript
+# still renders if a measure was FAILED/absent for a given pilot run.
+aa_meta_uncertainty = float(stats.get("aa_MetaUncertainty_mean", float("nan")))
+aa_meta_noise = float(stats.get("aa_MetaNoise_mean", float("nan")))
+aa_meta_i = float(stats.get("aa_meta_I_mean", float("nan")))
+rdm_meta_i = float(stats.get("rdm_meta_I_mean", float("nan")))
+metasignal_status = stats.get("metasignal_status", "ABSENT")
 
 watermark_text = (
     f"**PILOT DATA — {PROVISIONAL_REASON}**" if PROVISIONAL else ""
@@ -206,13 +227,11 @@ Meta-d′ and M-ratio were estimated hierarchically for each task using a custom
 NumPyro (NUTS) implementation of the HMeta-d generative model
 [@fleming2017hmetad], with RDM stimulus coherence entered as a within-subject
 covariate on first-order sensitivity. As a convergent-estimator cross-check,
-group-level M-ratio was also estimated via the classical maximum-likelihood
-meta-d′ estimator (metadpy); RDM's NumPyro group M-ratio
-(`{python} f"{rdm_numpyro_mratio:.3f}"`) and its MLE counterpart
-(`{python} f"{rdm_mle_mratio:.3f}"`) are compared in @sec-results-convergent.
-`{python} "The AA MLE cross-check was undefined (NaN) for every included AA subject at this pilot's sample size" if aa_mle_mratio_undefined else ""`,
-an upstream characteristic of the MLE estimator at very small per-cell trial
-counts rather than a NumPyro fitting failure.
+group-level M-ratio was also estimated via a classical maximum-likelihood
+meta-d′ estimator (the `metasignal` package's `stdpy.fit_meta_d_mle`); RDM's
+NumPyro group M-ratio (`{python} f"{rdm_numpyro_mratio:.3f}"`) and its MLE
+counterpart (`{python} f"{rdm_mle_mratio:.3f}"`) are compared in
+@sec-results-convergent. `{python} aa_mle_note`
 
 Confidence ratings on both tasks were additionally modeled with cumulative-ordinal
 (bambi, `family="cumulative"`, NumPyro backend) generalized linear mixed models
@@ -220,14 +239,19 @@ of confidence as a function of task-specific predictors (coherence × accuracy f
 RDM; coherence-at-response × AQ-28 for AA), cross-checked against a
 statsmodels `MixedLM` linear-approximation fit of the same fixed-effect terms
 (@sec-results-convergent). Convergent measures of metacognitive
-efficiency — CASANDRE [@boundy-singer2022confidence] and meta-I
-[@dayan2023metacognitive], both fit via the R `statConfR` package — are
-configured in the pipeline as a graceful-skip stage and will be reported
-once the project's R environment is provisioned; this pilot report does not
-yet include them. Likewise, the cross-task M-ratio covariance (ρ, via R
-`hmetad`) that would formally test the cross-task generalization question
-posed in @sec-intro is pending the same R provisioning step and is reported
-here only as a placeholder figure (@fig-crosstask).
+efficiency — the meta-uncertainty parameter of the confidence-as-noisy-
+reliability model [@boundy-singer2022confidence], information-theoretic
+meta-I [@dayan2023metacognitive], and lognormal meta-noise — are computed
+in Python with the `metasignal` package's implementation of the Rahnev
+(2025) comprehensive measure suite [@rahnev2025comprehensive], reported
+here as SECONDARY/EXPLORATORY measures at this pilot's sample size: AA
+meta-uncertainty = `{python} f"{aa_meta_uncertainty:.3f}"`, AA meta-noise =
+`{python} f"{aa_meta_noise:.3f}"`, AA meta-I =
+`{python} f"{aa_meta_i:.3f}"`, RDM meta-I =
+`{python} f"{rdm_meta_i:.3f}"`. Likewise, the cross-task M-ratio covariance
+(ρ, via R `hmetad`) that would formally test the cross-task generalization
+question posed in @sec-intro is pending R-environment provisioning and is
+reported here only as a placeholder figure (@fig-crosstask).
 
 ## Results {#sec-results}
 
@@ -328,12 +352,14 @@ supported by this design's trial budgets (@sec-results-recovery). This is a
 property of the design (trial counts per subject), not of the pilot's small
 N: the recovery sweep in @fig-recovery was run across a much wider range of
 simulated subjects (N = 10–150) than this pilot currently has, and the
-GROUP_LEVEL_ONLY verdict held throughout. Formally testing cross-task
-generalization of metacognitive efficiency [@mazancieux2020there] and
-incorporating convergent CASANDRE/meta-I estimates
-[@boundy-singer2022confidence; @dayan2023metacognitive] both remain pending
-R-environment provisioning steps rather than open scientific questions at this
-stage.
+GROUP_LEVEL_ONLY verdict held throughout. Convergent meta-uncertainty,
+meta-noise, and meta-I estimates [@boundy-singer2022confidence;
+@dayan2023metacognitive] are now computed via `metasignal`
+[@rahnev2025comprehensive] and reported alongside M-ratio (@sec-stats), but
+remain exploratory rather than confirmatory at this pilot's N. Formally
+testing cross-task generalization of metacognitive efficiency
+[@mazancieux2020there] remains pending R-environment provisioning rather
+than an open scientific question at this stage.
 
 ## Conclusion {#sec-conclusion}
 
